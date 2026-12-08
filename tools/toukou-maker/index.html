@@ -590,28 +590,54 @@ async function toBlob() {
     res(new Blob([arr], { type: 'image/png' }));
   });
 }
-$('save').onclick = async () => {
-  if (!state.img && !confirmNoPhoto()) return;
-  const blob = await toBlob();
+function downloadBlob(blob) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = fileName();
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+$('save').onclick = async () => {
+  if (!state.img && !confirmNoPhoto()) return;
+  const blob = await toBlob();
+  downloadBlob(blob);
   msg(`保存しました：${fileName()}`);
 };
 $('share').onclick = async () => {
+  if (!state.img && !confirmNoPhoto()) return;
   const blob = await toBlob();
   const file = new File([blob], fileName(), { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); msg('共有メニューを開きました'); }
-    catch (e) { msg('共有をキャンセルしました'); }
+    try {
+      await navigator.share({ files: [file] });
+      msg('共有メニューを開きました。「イメージを保存」を選ぶと写真（カメラロール）に保存されます。');
+    } catch (e) {
+      if (e.name === 'AbortError') { msg('共有をキャンセルしました'); return; }
+      downloadBlob(blob);
+      msg('共有できなかったため、PNGをダウンロードしました');
+    }
   } else {
-    msg('この端末では共有に未対応です。「PNGで保存」を使ってください');
+    downloadBlob(blob);
+    msg('この端末では「写真に保存」に未対応のため、PNGをダウンロードしました');
   }
 };
 function confirmNoPhoto() { msg('写真がまだ選ばれていません（このまま保存する場合はもう一度押してください）');
   if (confirmNoPhoto.armed) { confirmNoPhoto.armed = false; return true; }
   confirmNoPhoto.armed = true; return false; }
+
+// ---------- 保存ボタンの文言・並び順（スマホ・iPadでは「写真に保存」を主ボタンにする） ----------
+// Web Share API（ファイル共有）があれば、共有メニューの「イメージを保存」から直接カメラロールに保存できる。
+// 対応していないPCブラウザでは、従来どおりダウンロードを主ボタンにする。
+if (typeof navigator.share === 'function') {
+  $('share').textContent = '写真に保存';
+  $('share').classList.add('primary'); $('save').classList.remove('primary');
+  $('save').textContent = 'PNGをダウンロード';
+  $('share').style.order = '1'; $('save').style.order = '2';
+} else {
+  $('save').textContent = 'PNGで保存';
+  $('save').classList.add('primary'); $('share').classList.remove('primary');
+  $('share').textContent = '共有';
+  $('save').style.order = '1'; $('share').style.order = '2';
+}
 
 syncColors(); loadFontsAndDraw();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
