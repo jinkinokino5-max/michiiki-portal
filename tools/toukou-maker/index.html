@@ -111,7 +111,7 @@
 
     <div class="panel">
       <h2>3. 見た目</h2>
-      <label>イメージカラー（12通り。📷の2つは写真から自動で色を作ります）</label>
+      <label>イメージカラー（17通り。📷の2つは写真から自動で色を作ります）</label>
       <div class="swatches" id="swatches"></div>
       <p class="hint" id="autoNote" style="display:none"></p>
       <div class="row" style="margin-top:8px">
@@ -148,6 +148,14 @@ const PALETTES = [
     circleColor: '#E63323', circleText: '#ffffff', tagColor: '#E63323', barNum: '#E63323' },
   { id: 'pinkcobalt', name: 'ピンク×コバルト',        kind: 'fixed', accent: '#1E3BFF', band: '#FF2E7E',
     circleColor: '#ffffff', tagColor: '#1E3BFF' },
+  // レッド・オレンジ・イエローの3色から作れる2色組み合わせ（2026-12-09追加）。
+  // 既存の「ガイドブックイエロー」（イエロー×レッド）との重複を除き、色の順番違いも含めた5通り。
+  { id: 'red-orange',    name: 'レッド×オレンジ',       kind: 'fixed', accent: '#F77F00', band: '#E63323' },
+  { id: 'orange-red',    name: 'オレンジ×レッド',       kind: 'fixed', accent: '#E63323', band: '#F77F00' },
+  { id: 'orange-yellow', name: 'オレンジ×イエロー',     kind: 'fixed', accent: '#FFD400', band: '#F77F00',
+    barNum: '#E63323' },
+  { id: 'yellow-orange', name: 'イエロー×オレンジ',     kind: 'fixed', accent: '#F77F00', band: '#FFD400' },
+  { id: 'yellow-red',    name: 'イエロー×レッド',       kind: 'fixed', accent: '#E63323', band: '#FFD400' },
   { id: 'auto-same',     name: '📷 写真になじむ色',   kind: 'auto-same',
     note: '写真の主な色に近い、落ち着いた帯色を自動で作ります', accent: '#FF5A1F', circleColor: '#ffffff', tagColor: '#FF5A1F' },
   { id: 'auto-opposite', name: '📷 写真と対になる色', kind: 'auto-opposite',
