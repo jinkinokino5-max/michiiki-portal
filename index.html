@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>みちいきPJ 運営ポータル</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --bg: #f4f1ea; --panel: #fff; --ink: #1d1d1b; --sub: #6b675f; --line: #ddd7cb; --key: #1f3d33; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Zen Maru Gothic", "Yu Gothic", system-ui, sans-serif; }
+  header { padding: 32px 20px 20px; max-width: 760px; margin: 0 auto; }
+  header h1 { margin: 0 0 8px; font-size: 24px; }
+  header p { margin: 0; font-size: 14px; color: var(--sub); line-height: 1.7; }
+  main { max-width: 760px; margin: 0 auto; padding: 8px 20px 60px; display: grid; gap: 16px; }
+  .card { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 20px; text-decoration: none; color: inherit; transition: box-shadow .15s, transform .15s; }
+  .card:hover { box-shadow: 0 6px 20px rgba(0,0,0,.08); transform: translateY(-1px); }
+  .card .tag { display: inline-block; font-size: 11px; padding: 2px 10px; border-radius: 10px;
+    background: var(--key); color: #fff; margin-bottom: 10px; }
+  .card .tag.wip { background: #a85a2e; }
+  .card h2 { margin: 0 0 8px; font-size: 18px; }
+  .card p { margin: 0; font-size: 13px; color: var(--sub); line-height: 1.7; }
+  footer { max-width: 760px; margin: 0 auto; padding: 0 20px 40px; font-size: 12px; color: var(--sub); }
+  footer a { color: var(--sub); }
+</style>
+</head>
+<body>
+<header>
+  <h1>みちいきPJ 運営ポータル</h1>
+  <p>運営（いんで・木下・森田）向けの内部ツール集です。「北海道のあそび方100」の制作や、企画の検討に使うツールをここにまとめます。<br>
+  ※ここに置くのはツールのみです。議事録や検討中の内容はこのサイトには載せません。</p>
+</header>
+<main>
+  <a class="card" href="tools/toukou-maker/">
+    <span class="tag">ツール</span>
+    <h2>北海道のあそび方100 投稿メーカー</h2>
+    <p>写真を選んで、番号・あそび方・地域名を入れるとInstagram投稿用の画像（1080×1350）を作れます。色は12通り、スマホのタッチ操作（ドラッグ・ピンチ）にも対応。</p>
+  </a>
+  <a class="card" href="tools/michiiki-map/">
+    <span class="tag wip">試作・未検証</span>
+    <h2>みちいきマップ（札幌駅圏 v1）</h2>
+    <p>札幌駅から半径20km圏の町丁目を観光地化の度合いで色分けした地図。企画の題材探しの参考用。判定方針・未確認事項は地図内の注記を参照。</p>
+  </a>
+</main>
+<footer>
+  最終更新: 2026-12-08 ／ ソース: <a href="https://github.com/jinkinokino5-max/michiiki-portal">GitHub</a>
+</footer>
+</body>
+</html>

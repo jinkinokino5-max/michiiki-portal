@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>あそび方100 投稿メーカー v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Kiwi+Maru:wght@500&family=M+PLUS+Rounded+1c:wght@800&family=Yomogi&family=Zen+Maru+Gothic:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f1ea; --panel: #fff; --ink: #1d1d1b; --sub: #6b675f; --line: #ddd7cb; --key: #1f3d33;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Zen Maru Gothic", system-ui, sans-serif; }
+  header.app { padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header.app h1 { margin: 0; font-size: 18px; }
+  header.app p { margin: 2px 0 0; font-size: 12px; color: var(--sub); }
+  main { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 420px); gap: 24px;
+    justify-content: center; padding: 20px 16px 40px; }
+  @media (max-width: 860px) { main { grid-template-columns: minmax(0, 1fr); } }
+  .preview { position: sticky; top: 12px; align-self: start; }
+  @media (max-width: 860px) { .preview { position: static; } }
+  canvas { width: 100%; height: auto; display: block; border-radius: 6px;
+    box-shadow: 0 4px 20px rgba(0,0,0,.12); touch-action: none; cursor: grab; background: #ccc;
+    user-select: none; -webkit-user-select: none; }
+  canvas.dragging { cursor: grabbing; }
+  .hint { font-size: 12px; color: var(--sub); margin: 8px 0 0; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .panel + .panel { margin-top: 14px; }
+  .panel h2 { font-size: 14px; margin: 0 0 10px; color: var(--key); }
+  label { display: block; font-size: 13px; margin: 10px 0 4px; }
+  label:first-of-type { margin-top: 0; }
+  input[type=text], input[type=number], textarea, select {
+    width: 100%; font: inherit; font-size: 16px; padding: 10px; border: 1px solid var(--line);
+    border-radius: 6px; background: #fffdf8; color: var(--ink); }
+  textarea { resize: vertical; min-height: 64px; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > * { flex: 1; }
+  .row > .fit { flex: 0 0 auto; min-width: 44px; }
+  button, .filebtn { font: inherit; font-size: 15px; padding: 11px 16px; min-height: 44px; border-radius: 6px; border: 1px solid var(--line);
+    background: #fffdf8; color: var(--ink); cursor: pointer; text-align: center; touch-action: manipulation; }
+  button.primary { background: var(--key); color: #fff; border-color: var(--key); font-weight: 700; }
+  .filebtn { display: block; background: var(--key); color: #fff; border-color: var(--key); font-weight: 700; }
+  .filebtn input { display: none; }
+  .swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  @media (max-width: 420px) { .swatches { grid-template-columns: repeat(2, 1fr); } }
+  .swatch { padding: 0; overflow: hidden; border-width: 2px; min-height: 44px; touch-action: manipulation; }
+  .swatch.on { border-color: var(--ink); }
+  .swatch .chip { display: flex; height: 30px; }
+  .swatch .chip span { flex: 1; }
+  .swatch .chip span.auto { display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .swatch .name { display: block; font-size: 11px; padding: 4px 2px; }
+  .swatch .note { display: block; font-size: 9px; padding: 0 2px 4px; color: var(--sub); }
+  .swatch[disabled], .swatch.off-no-photo { opacity: .55; }
+  input[disabled] { opacity: .5; }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .seg button { flex: 1; border: 0; border-radius: 0; }
+  .seg button.on { background: var(--key); color: #fff; }
+  input[type=range] { width: 100%; height: 32px; touch-action: manipulation; }
+  input[type=color] { width: 100%; height: 44px; border: 1px solid var(--line); border-radius: 6px; padding: 2px; background: #fff; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .msg { font-size: 12px; color: var(--sub); min-height: 1em; margin-top: 6px; }
+</style>
+</head>
+<body>
+<header class="app">
+  <h1>北海道のあそび方100 投稿メーカー v2</h1>
+  <p>写真をえらぶ → 番号・あそび方・地域名を入れる → PNGで保存（1080×1350／Instagram 4:5）。構成は「元の投稿＋下に共通ヘッダー」で固定。</p>
+</header>
+
+<main>
+  <section class="preview">
+    <canvas id="cv" width="1080" height="1350"></canvas>
+    <p class="hint">写真はドラッグ（スマホは指1本）で位置調整、ピンチ（指2本）・ホイール・下の「拡大」で大きさ調整。写真をここへドラッグ＆ドロップ（PC）しても読み込めます。</p>
+    <div class="actions">
+      <button class="primary" id="save">PNGで保存</button>
+      <button id="share">共有／写真に保存</button>
+    </div>
+    <div class="msg" id="msg"></div>
+  </section>
+
+  <section>
+    <div class="panel">
+      <h2>1. 写真</h2>
+      <label class="filebtn">写真をえらぶ<input type="file" id="file" accept="image/*"></label>
+      <label for="zoom">拡大</label>
+      <div class="row">
+        <input type="range" id="zoom" min="1" max="3" step="0.01" value="1">
+        <button class="fit" id="resetPos">位置リセット</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>2. 中身</h2>
+      <label for="num">番号（1〜100）</label>
+      <div class="row">
+        <input type="number" id="num" min="1" max="100" value="1">
+        <button class="fit" id="prev">−1</button>
+        <button class="fit" id="next">＋1</button>
+      </div>
+      <label for="title">あそび方（改行で折り返し位置を指定できます）</label>
+      <textarea id="title">雪で地上絵</textarea>
+      <label for="region">地域名（市町村名がおすすめ）</label>
+      <input type="text" id="region" value="札幌市">
+      <label for="comment">ひとこと（空欄なら表示しません）</label>
+      <textarea id="comment" placeholder="例：足あとだけで描く。消えるまでが作品。"></textarea>
+    </div>
+
+    <div class="panel">
+      <h2>3. 見た目</h2>
+      <label>イメージカラー（12通り。📷の2つは写真から自動で色を作ります）</label>
+      <div class="swatches" id="swatches"></div>
+      <p class="hint" id="autoNote" style="display:none"></p>
+      <div class="row" style="margin-top:8px">
+        <div><label for="accent">ヘッダーの色（細かい調整）</label><input type="color" id="accent"></div>
+        <div><label for="band">タイトル帯の色（細かい調整）</label><input type="color" id="band"></div>
+      </div>
+      <label for="font">タイトルの書体</label>
+      <select id="font"></select>
+      <label for="logo">ヘッダーの文字</label>
+      <input type="text" id="logo" value="北海道のあそび方">
+    </div>
+  </section>
+</main>
+
+<script>
+const W = 1080, H = 1350, BAR = 104, BAND = 330;
+
+// 12通りのイメージカラー。地名・特産品に由来する名前（ハスカップ等）は使わず、
+// 「目立つか」「写真を選ばないか」で選べるよう色そのものの名前にしている。
+// 試作（draft/あそび方100/試作/）での比較結果をもとにした組み合わせ。
+// fixed: 固定の2色。auto-same/auto-opposite: 写真の主な色から自動で帯の色を作る。
+const PALETTES = [
+  { id: 'guidebook',  name: 'ガイドブックイエロー', kind: 'fixed', accent: '#FFD400', band: '#C8202F' },
+  { id: 'lemonnavy',  name: 'レモン×ネイビー',      kind: 'fixed', accent: '#FFE14D', band: '#2335A8' },
+  { id: 'terracotta', name: 'テラコッタ×フォレスト', kind: 'fixed', accent: '#FFA24C', band: '#1E4D3A' },
+  { id: 'mint',       name: 'ミントグリーン',        kind: 'fixed', accent: '#7FE3C4', band: '#4A1D5C' },
+  { id: 'iceblue',    name: 'アイスブルー',          kind: 'fixed', accent: '#9EE6F0', band: '#12284A' },
+  { id: 'purple',     name: 'パープル',              kind: 'fixed', accent: '#C7B4F5', band: '#3A2370' },
+  { id: 'signal',     name: 'シグナルオレンジ×ブラック', kind: 'fixed', accent: '#FF5A1F', band: '#141414',
+    circleColor: '#FF5A1F', circleText: '#141414', tagColor: '#FF5A1F' },
+  { id: 'lime',       name: 'ライム×ブラック',        kind: 'fixed', accent: '#D4FF3A', band: '#111111',
+    circleColor: '#D4FF3A', circleText: '#111111', tagColor: '#D4FF3A' },
+  { id: 'paperink',   name: '紙×墨×レッド',          kind: 'fixed', accent: '#141414', band: '#F4F1EA',
+    circleColor: '#E63323', circleText: '#ffffff', tagColor: '#E63323', barNum: '#E63323' },
+  { id: 'pinkcobalt', name: 'ピンク×コバルト',        kind: 'fixed', accent: '#1E3BFF', band: '#FF2E7E',
+    circleColor: '#ffffff', tagColor: '#1E3BFF' },
+  { id: 'auto-same',     name: '📷 写真になじむ色',   kind: 'auto-same',
+    note: '写真の主な色に近い、落ち着いた帯色を自動で作ります', accent: '#FF5A1F', circleColor: '#ffffff', tagColor: '#FF5A1F' },
+  { id: 'auto-opposite', name: '📷 写真と対になる色', kind: 'auto-opposite',
+    note: '写真の主な色の反対色で、対比が強い帯色を自動で作ります', accent: '#141414', circleColor: '#ffffff' },
+];
+function paletteOf(id) { return PALETTES.find(p => p.id === id) || PALETTES[0]; }
+
+const FONTS = [
+  { family: 'Yomogi',            label: 'てがき（Yomogi）',           weight: 400 },
+  { family: 'Kiwi Maru',         label: 'やわらか明朝（Kiwi Maru）',  weight: 500 },
+  { family: 'Zen Maru Gothic',   label: 'まるゴシック（Zen Maru）',   weight: 700 },
+  { family: 'M PLUS Rounded 1c', label: 'ふとまる（M PLUS Rounded）', weight: 800 },
+  { family: 'Dela Gothic One',   label: 'ごんぶと（Dela Gothic）',    weight: 400 },
+];
+const LOGO_FONT = 'Dela Gothic One';
+
+const state = {
+  num: 1, title: '雪で地上絵', region: '札幌市', comment: '',
+  paletteId: PALETTES[0].id, accent: PALETTES[0].accent, band: PALETTES[0].band,
+  font: 'Yomogi', logo: '北海道のあそび方',
+  img: null, zoom: 1, ox: 0, oy: 0,
+};
+
+// 設定（写真以外）を端末に覚えておく。使えない環境では何もしない
+const STORE_KEY = 'asobikata100_v2';
+const SAVED_KEYS = ['num', 'paletteId', 'accent', 'band', 'font', 'logo'];
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+  for (const k of SAVED_KEYS) if (k in saved) state[k] = saved[k];
+} catch (e) {}
+function persist() {
+  try {
+    const o = {};
+    for (const k of SAVED_KEYS) o[k] = state[k];
+    localStorage.setItem(STORE_KEY, JSON.stringify(o));
+  } catch (e) {}
+}
+
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+
+// ---------- 描画まわり ----------
+// 構成はV1（元の投稿＋いちばん下に共通ヘッダー）で固定。
+function layout() {
+  const bandY = 0, barY = H - BAR;
+  const photoY = bandY + BAND;
+  const photoH = H - BAND - BAR;
+  return { barY, bandY, photoY, photoH };
+}
+
+function luminance(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => {
+    v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function textColorOn(hex) { return luminance(hex) > 0.4 ? '#1d1d1b' : '#ffffff'; }
+function isLight(hex) { return luminance(hex) > 0.55; }
+
+// ---------- 色の仕組み（写真から自動で帯の色を作る） ----------
+function hslToHex(h, s, l) {
+  const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const c = n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))));
+  return '#' + [c(0), c(8), c(4)].map(v => v.toString(16).padStart(2, '0')).join('');
+}
+// 写真を縮小して色相ヒストグラムを取り、彩度で重みづけした代表色相を返す。
+// 色が乏しい写真（雪など）は null を返す。
+function dominantHue(img) {
+  const c = document.createElement('canvas'); c.width = 40; c.height = 50;
+  const x = c.getContext('2d');
+  x.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight, 0, 0, 40, 50);
+  let data;
+  try { data = x.getImageData(0, 0, 40, 50).data; } catch (e) { return null; }
+  const bins = Array.from({ length: 12 }, () => ({ w: 0, hx: 0, hy: 0 }));
+  let total = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i] / 255, g = data[i + 1] / 255, b = data[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), ch = mx - mn;
+    if (ch < 0.06) continue;
+    let h = mx === r ? ((g - b) / ch) % 6 : mx === g ? (b - r) / ch + 2 : (r - g) / ch + 4; h = (h * 60 + 360) % 360;
+    const bin = bins[Math.floor(h / 30)];
+    bin.w += ch; bin.hx += Math.cos(h * Math.PI / 180) * ch; bin.hy += Math.sin(h * Math.PI / 180) * ch; total += ch;
+  }
+  if (total / 2000 < 0.06) return null;
+  const top = bins.reduce((a, b) => (b.w > a.w ? b : a));
+  return (Math.atan2(top.hy, top.hx) * 180 / Math.PI + 360) % 360;
+}
+// 画像ごとに一度だけ計算してキャッシュする
+function autoBandColor(img, kind) {
+  if (!img) return kind === 'auto-opposite' ? '#141414' : '#2A2A2A';
+  if (img._hue === undefined) img._hue = dominantHue(img);
+  const h = img._hue;
+  if (kind === 'auto-opposite') return h === null ? '#141414' : hslToHex((h + 180) % 360, 0.8, 0.45);
+  return h === null ? '#2A2A2A' : hslToHex(h, 0.4, 0.22);
+}
+
+// 現在のパレット設定から、実際に描画で使う色一式を返す
+function resolvePalette() {
+  const p = paletteOf(state.paletteId);
+  let accent = state.accent, band = state.band;
+  if (p.kind === 'auto-same' || p.kind === 'auto-opposite') {
+    accent = p.accent;
+    band = autoBandColor(state.img, p.kind);
+  }
+  const circleColor = p.circleColor || '#fffdf8';
+  let circleText = p.circleText;
+  if (!circleText) {
+    if (isLight(circleColor)) circleText = !isLight(band) ? band : (!isLight(accent) ? accent : '#1d1d1b');
+    else circleText = textColorOn(circleColor);
+  }
+  const tagColor = p.tagColor || accent;
+  const barNum = p.barNum || band;
+  return { accent, band, circleColor, circleText, tagColor, barNum };
+}
+
+const NO_LINE_START = '、。，．）」』】ー〜！？!?ぁぃぅぇぉっゃゅょァィゥェォッャュョ…';
+function wrap(text, maxW) {
+  const lines = [];
+  for (const para of text.split('\n')) {
+    let line = '';
+    for (const ch of [...para]) {
+      const t = line + ch;
+      if (line && ctx.measureText(t).width > maxW && !NO_LINE_START.includes(ch)) {
+        lines.push(line); line = ch;
+      } else line = t;
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
+function fontSpec() { return FONTS.find(f => f.family === state.font) || FONTS[0]; }
+function setFont(size, f = fontSpec()) { ctx.font = `${f.weight} ${size}px "${f.family}", sans-serif`; }
+
+function boldText(t, x, y, w) {
+  ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = w; ctx.lineJoin = 'round';
+  ctx.strokeText(t, x, y); ctx.fillText(t, x, y);
+}
+
+function drawPhoto(L, P) {
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, L.photoY, W, L.photoH); ctx.clip();
+  const img = state.img;
+  if (img) {
+    const s = Math.max(W / img.naturalWidth, L.photoH / img.naturalHeight) * state.zoom;
+    const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+    const mx = (dw - W) / 2, my = (dh - L.photoH) / 2;
+    state.ox = Math.max(-mx, Math.min(mx, state.ox));
+    state.oy = Math.max(-my, Math.min(my, state.oy));
+    ctx.drawImage(img, (W - dw) / 2 + state.ox, L.photoY + (L.photoH - dh) / 2 + state.oy, dw, dh);
+  } else {
+    ctx.fillStyle = '#e6e1d6'; ctx.fillRect(0, L.photoY, W, L.photoH);
+    ctx.fillStyle = '#9a948a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    setFont(48, FONTS[2]);
+    ctx.fillText('写真をえらんでね', W / 2, L.photoY + L.photoH / 2);
+  }
+
+  // ひとこと（写真の下側に暗いグラデーションを敷いて白文字）
+  let tagBottom = L.photoY + L.photoH - 40;
+  if (state.comment.trim()) {
+    setFont(42, FONTS[2]);
+    const lines = wrap(state.comment.trim(), W - 120).slice(0, 4);
+    const lh = 60, blockH = lines.length * lh;
+    const g = ctx.createLinearGradient(0, L.photoY + L.photoH - blockH - 220, 0, L.photoY + L.photoH);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.6)');
+    ctx.fillStyle = g; ctx.fillRect(0, L.photoY + L.photoH - blockH - 220, W, blockH + 220);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    lines.forEach((ln, i) => ctx.fillText(ln, 60, L.photoY + L.photoH - 44 - (lines.length - 1 - i) * lh));
+    tagBottom = L.photoY + L.photoH - 44 - blockH - 30;
+  }
+
+  // 地域名タグ
+  if (state.region.trim()) {
+    setFont(44, FONTS[2]);
+    const text = state.region.trim();
+    const tw = ctx.measureText(text).width;
+    const h = 76, x = 40, w = tw + 120, y = tagBottom - h;
+    ctx.fillStyle = P.tagColor;
+    roundRect(x, y, w, h, h / 2); ctx.fill();
+    const fg = textColorOn(P.tagColor);
+    drawPin(x + 46, y + h / 2, fg, P.tagColor);
+    ctx.fillStyle = fg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(text, x + 80, y + h / 2 + 2);
+  }
+  ctx.restore();
+}
+
+function drawPin(cx, cy, color, dotColor) {
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(cx, cy - 6, 15, Math.PI * 0.8, Math.PI * 2.2);
+  ctx.lineTo(cx, cy + 22);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = dotColor;
+  ctx.beginPath(); ctx.arc(cx, cy - 6, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+function drawBand(L, P) {
+  ctx.fillStyle = P.band; ctx.fillRect(0, L.bandY, W, BAND);
+
+  // 番号の丸（元の投稿と同じく左上で切れる形。帯の中だけに描く）
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, L.bandY, W, BAND); ctx.clip();
+  const cx = 145, cy = L.bandY + 125, r = 175;
+  ctx.fillStyle = P.circleColor; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = P.circleText; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(cx, cy, r - 16, 0, Math.PI * 2); ctx.stroke();
+  const numText = String(state.num).padStart(2, '0');
+  setFont(numText.length > 2 ? 130 : 170);
+  ctx.fillStyle = P.circleText; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  boldText(numText, cx + 12, cy + 18, 6);
+  ctx.restore();
+
+  // タイトル：帯に収まる最大サイズを探す
+  const x0 = 370, maxW = W - x0 - 50, maxH = BAND - 70;
+  let size = 104, lines, lh;
+  for (; size >= 44; size -= 2) {
+    setFont(size);
+    lines = wrap(state.title.trim() || 'あそび方', maxW);
+    lh = size * 1.28;
+    if (lines.length * lh <= maxH && lines.length <= 4) break;
+  }
+  ctx.fillStyle = textColorOn(P.band); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  const startY = L.bandY + BAND / 2 - ((lines.length - 1) * lh) / 2 + 4;
+  lines.forEach((ln, i) => boldText(ln, x0, startY + i * lh, size * 0.03));
+}
+
+function drawBar(L, P) {
+  ctx.fillStyle = P.accent; ctx.fillRect(0, L.barY, W, BAR);
+  const fg = textColorOn(P.accent), mid = L.barY + BAR / 2 + 3;
+  ctx.textBaseline = 'middle';
+
+  // 左：ロゴ「北海道のあそび方 100」
+  ctx.textAlign = 'left';
+  ctx.font = `400 44px "${LOGO_FONT}", sans-serif`;
+  ctx.fillStyle = fg;
+  const logo = state.logo.trim() || '北海道のあそび方';
+  ctx.fillText(logo, 44, mid);
+  const lw = ctx.measureText(logo).width;
+  ctx.font = `400 64px "${LOGO_FONT}", sans-serif`;
+  ctx.fillStyle = P.barNum;
+  ctx.fillText('100', 44 + lw + 10, mid);
+
+  // 右：「02 / 100」
+  ctx.textAlign = 'right';
+  ctx.fillStyle = fg;
+  ctx.font = `400 34px "${LOGO_FONT}", sans-serif`;
+  const tail = ' / 100';
+  ctx.fillText(tail, W - 44, mid + 8);
+  const tw = ctx.measureText(tail).width;
+  ctx.font = `400 64px "${LOGO_FONT}", sans-serif`;
+  ctx.fillText(String(state.num).padStart(2, '0'), W - 44 - tw, mid);
+}
+
+function draw() {
+  const L = layout();
+  const P = resolvePalette();
+  ctx.clearRect(0, 0, W, H);
+  drawPhoto(L, P);
+  drawBand(L, P);
+  drawBar(L, P);
+}
+
+async function loadFontsAndDraw() {
+  draw();
+  try {
+    const f = fontSpec();
+    await Promise.all([
+      document.fonts.load(`${f.weight} 40px "${f.family}"`, state.title + '0123456789'),
+      document.fonts.load(`400 40px "${LOGO_FONT}"`, state.logo + '0123456789/'),
+      document.fonts.load(`700 40px "Zen Maru Gothic"`, state.region + state.comment + '写真をえらんでね'),
+    ]);
+  } catch (e) {}
+  draw();
+}
+
+// ---------- 入力 ----------
+function bindText(id, key, after) {
+  const el = $(id);
+  el.value = state[key];
+  el.addEventListener('input', () => { state[key] = el.value; after && after(); persist(); loadFontsAndDraw(); });
+}
+bindText('title', 'title');
+bindText('region', 'region');
+bindText('comment', 'comment');
+bindText('logo', 'logo');
+
+function setNum(n) {
+  state.num = Math.max(1, Math.min(100, Math.round(Number(n) || 1)));
+  $('num').value = state.num; persist(); draw();
+}
+$('num').value = state.num;
+$('num').addEventListener('input', e => { if (e.target.value !== '') setNum(e.target.value); });
+$('prev').onclick = () => setNum(state.num - 1);
+$('next').onclick = () => setNum(state.num + 1);
+
+const sw = $('swatches');
+PALETTES.forEach(p => {
+  const b = document.createElement('button');
+  b.className = 'swatch';
+  const isAuto = p.kind !== 'fixed';
+  const chipHtml = isAuto
+    ? `<span class="chip"><span class="auto" style="background:${p.accent}">${p.name.slice(0, 1)}</span></span>`
+    : `<span class="chip"><span style="background:${p.accent}"></span><span style="background:${p.band}"></span></span>`;
+  b.innerHTML = `${chipHtml}<span class="name">${p.name}</span>${p.note ? `<span class="note">${p.note}</span>` : ''}`;
+  b.onclick = () => {
+    state.paletteId = p.id;
+    if (p.kind === 'fixed') { state.accent = p.accent; state.band = p.band; }
+    syncColors();
+  };
+  sw.appendChild(b);
+});
+function syncColors() {
+  const p = paletteOf(state.paletteId);
+  const auto = p.kind !== 'fixed';
+  $('accent').disabled = auto; $('band').disabled = auto;
+  const note = $('autoNote');
+  if (auto) {
+    note.style.display = '';
+    note.textContent = state.img ? p.note : `${p.note}（写真を選ぶと反映されます。今は仮の色で表示中）`;
+  } else {
+    note.style.display = 'none';
+  }
+  if (!auto) { $('accent').value = state.accent.toLowerCase(); $('band').value = state.band.toLowerCase(); }
+  [...sw.children].forEach((b, i) => b.classList.toggle('on', PALETTES[i].id === state.paletteId));
+  persist(); draw();
+}
+$('accent').addEventListener('input', e => { state.accent = e.target.value; persist(); draw(); });
+$('band').addEventListener('input', e => { state.band = e.target.value; persist(); draw(); });
+
+FONTS.forEach(f => {
+  const o = document.createElement('option'); o.value = f.family; o.textContent = f.label; $('font').appendChild(o);
+});
+$('font').value = state.font;
+$('font').addEventListener('change', e => { state.font = e.target.value; persist(); loadFontsAndDraw(); });
+
+// ---------- 写真 ----------
+function loadImage(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    if (state.img && state.img._url) URL.revokeObjectURL(state.img._url);
+    img._url = url; state.img = img; state.zoom = 1; state.ox = state.oy = 0;
+    $('zoom').value = 1;
+    syncColors(); // 自動パレットの場合、新しい写真から色を作り直す
+  };
+  img.onerror = () => msg('この写真は読み込めませんでした（HEICの場合はJPEGに変換してください）');
+  img.src = url;
+}
+$('file').addEventListener('change', e => loadImage(e.target.files[0]));
+cv.addEventListener('dragover', e => e.preventDefault());
+cv.addEventListener('drop', e => { e.preventDefault(); loadImage(e.dataTransfer.files[0]); });
+
+$('zoom').addEventListener('input', e => { state.zoom = Number(e.target.value); draw(); });
+$('resetPos').onclick = () => { state.zoom = 1; state.ox = state.oy = 0; $('zoom').value = 1; draw(); };
+
+// ---------- 写真の位置・拡大操作（マウスのドラッグ／ホイールと、スマホの指1本ドラッグ／2本ピンチの両方に対応） ----------
+const pointers = new Map(); // pointerId -> 現在位置（キャンバス表示座標）
+let gesture = null; // 1本指: {mode:'pan', ...} / 2本指: {mode:'pinch', ...}
+
+function canvasScale() { return W / cv.getBoundingClientRect().width; }
+function pinchInfo() {
+  const [a, b] = [...pointers.values()];
+  return { dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+}
+// 指の本数が変わるたびに、そのときの指位置を新しい基準にする（離した瞬間に位置が飛ぶのを防ぐ）
+function startGesture() {
+  if (pointers.size === 1) {
+    const [p] = pointers.values();
+    gesture = { mode: 'pan', x: p.x, y: p.y, ox: state.ox, oy: state.oy };
+  } else if (pointers.size === 2) {
+    const { dist, cx, cy } = pinchInfo();
+    gesture = { mode: 'pinch', dist, cx, cy, zoom: state.zoom, ox: state.ox, oy: state.oy };
+  } else {
+    gesture = null;
+  }
+}
+cv.addEventListener('pointerdown', e => {
+  if (!state.img) return;
+  try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  cv.classList.add('dragging');
+  startGesture();
+});
+cv.addEventListener('pointermove', e => {
+  if (!pointers.has(e.pointerId) || !gesture) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const k = canvasScale();
+  if (gesture.mode === 'pan' && pointers.size === 1) {
+    const [p] = pointers.values();
+    state.ox = gesture.ox + (p.x - gesture.x) * k;
+    state.oy = gesture.oy + (p.y - gesture.y) * k;
+    draw();
+  } else if (gesture.mode === 'pinch' && pointers.size === 2) {
+    const { dist, cx, cy } = pinchInfo();
+    state.zoom = Math.max(1, Math.min(3, gesture.zoom * (dist / gesture.dist)));
+    state.ox = gesture.ox + (cx - gesture.cx) * k;
+    state.oy = gesture.oy + (cy - gesture.cy) * k;
+    $('zoom').value = state.zoom;
+    draw();
+  }
+});
+function endPointer(e) {
+  pointers.delete(e.pointerId);
+  if (pointers.size === 0) cv.classList.remove('dragging');
+  startGesture();
+}
+['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, endPointer));
+cv.addEventListener('wheel', e => {
+  if (!state.img) return;
+  e.preventDefault();
+  state.zoom = Math.max(1, Math.min(3, state.zoom * (e.deltaY < 0 ? 1.05 : 0.95)));
+  $('zoom').value = state.zoom; draw();
+}, { passive: false });
+
+// ---------- 書き出し ----------
+function msg(t) { $('msg').textContent = t; }
+function fileName() {
+  const t = state.title.replace(/[\\/:*?"<>|\s]+/g, '') || 'asobikata';
+  return `${String(state.num).padStart(3, '0')}_${t}.png`;
+}
+async function toBlob() {
+  await loadFontsAndDraw();
+  return new Promise(res => {
+    if (cv.toBlob) { cv.toBlob(res, 'image/png'); return; }
+    // 古いブラウザ（toBlob未対応）向けの代替
+    const bin = atob(cv.toDataURL('image/png').split(',')[1]);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    res(new Blob([arr], { type: 'image/png' }));
+  });
+}
+$('save').onclick = async () => {
+  if (!state.img && !confirmNoPhoto()) return;
+  const blob = await toBlob();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = fileName();
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  msg(`保存しました：${fileName()}`);
+};
+$('share').onclick = async () => {
+  const blob = await toBlob();
+  const file = new File([blob], fileName(), { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); msg('共有メニューを開きました'); }
+    catch (e) { msg('共有をキャンセルしました'); }
+  } else {
+    msg('この端末では共有に未対応です。「PNGで保存」を使ってください');
+  }
+};
+function confirmNoPhoto() { msg('写真がまだ選ばれていません（このまま保存する場合はもう一度押してください）');
+  if (confirmNoPhoto.armed) { confirmNoPhoto.armed = false; return true; }
+  confirmNoPhoto.armed = true; return false; }
+
+syncColors(); loadFontsAndDraw();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+</script>
+</body>
+</html>
